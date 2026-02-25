@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motor LLF — PC Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a0f;
+    --surface: #0d1520;
+    --card: #111d2b;
+    --border: #1a3050;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --warn: #ffbb00;
+    --red: #ff3344;
+    --text: #c8dff0;
+    --muted: #3a5575;
+    --font: 'Rajdhani', sans-serif;
+    --mono: 'Share Tech Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #0d1a27, #060d18);
+    border-bottom: 2px solid var(--accent);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 30px rgba(0,212,255,0.15);
+  }
+  .logo { width: 48px; height: 48px; background: linear-gradient(135deg,var(--accent),#0055aa); border-radius: 10px; display:flex;align-items:center;justify-content:center;font-size:1.5rem;box-shadow:0 0 20px rgba(0,212,255,0.4); }
+  .header-title { font-size: 1.8rem; font-weight: 700; letter-spacing: 3px; color: #fff; }
+  .header-sub { font-size: 0.75rem; color: var(--accent); font-family: var(--mono); }
+  .header-right { margin-left: auto; text-align: right; font-family: var(--mono); }
+  .live-clock { font-size: 1.4rem; color: var(--green); }
+  .live-label { font-size: 0.65rem; color: var(--muted); }
+
+  /* Top stats */
+  .stats-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0.8rem 2rem;
+    display: flex;
+    gap: 2rem;
+  }
+  .stat { text-align: center; }
+  .stat-val { font-size: 1.5rem; font-weight: 700; font-family: var(--mono); color: var(--accent); }
+  .stat-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 1px; font-family: var(--mono); }
+
+  /* Layout */
+  .main { display: grid; grid-template-columns: 300px 1fr; gap: 0; height: calc(100vh - 130px); }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 1.2rem; overflow-y: auto; }
+  .content { padding: 1.5rem; overflow-y: auto; }
+
+  /* Section labels */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 3px;
+    border-left: 2px solid var(--accent);
+    padding-left: 8px;
+    margin-bottom: 0.8rem;
+  }
+
+  /* Config area */
+  .config-area { margin-bottom: 1.5rem; }
+  input, select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.8rem; color: var(--text); font-family: var(--mono); font-size: 0.8rem; margin-bottom: 0.5rem; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 10px rgba(0,212,255,0.2); }
+  input::placeholder { color: var(--muted); }
+
+  .btn { width: 100%; padding: 0.6rem; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-family: var(--mono); font-size: 0.8rem; border-radius: 6px; cursor: pointer; margin-bottom: 0.5rem; transition: all 0.2s; letter-spacing: 1px; }
+  .btn:hover { background: var(--accent); color: #000; }
+  .btn-danger { border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+  .btn-green { border-color: var(--green); color: var(--green); }
+  .btn-green:hover { background: var(--green); color: #000; }
+
+  /* Filter */
+  .filter-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: flex-end; }
+  .filter-row input, .filter-row select { width: auto; flex: 1; min-width: 120px; margin: 0; }
+  .filter-row .btn { width: auto; padding: 0.6rem 1rem; margin: 0; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.72rem; }
+  thead th {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0.6rem 0.8rem;
+    text-align: left;
+    color: var(--accent);
+    letter-spacing: 1px;
+    font-size: 0.65rem;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    cursor: pointer;
+  }
+  thead th:hover { background: var(--card); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(0,212,255,0.04); }
+  tbody td { padding: 0.5rem 0.8rem; color: var(--text); white-space: nowrap; border-right: 1px solid rgba(30,48,72,0.5); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 600;
+  }
+  .badge-good { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+  .badge-warn { background: rgba(255,187,0,0.15); color: var(--warn); border: 1px solid rgba(255,187,0,0.3); }
+  .badge-critical { background: rgba(255,51,68,0.15); color: var(--red); border: 1px solid rgba(255,51,68,0.3); }
+  .badge-neutral { background: rgba(100,150,200,0.1); color: var(--muted); border: 1px solid var(--border); }
+
+  /* Temp color coding */
+  .temp-ok { color: var(--green); }
+  .temp-warn { color: var(--warn); }
+  .temp-hot { color: var(--red); }
+
+  /* Mini trend */
+  .trend-section { margin-bottom: 1.5rem; }
+  .trend-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .trend-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; position: relative; overflow: hidden; }
+  .trend-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent), transparent); }
+  .trend-label { font-size: 0.65rem; color: var(--muted); font-family: var(--mono); letter-spacing: 1px; margin-bottom: 0.3rem; }
+  .trend-val { font-size: 1.8rem; font-weight: 700; font-family: var(--mono); color: #fff; }
+  .trend-unit { font-size: 0.75rem; color: var(--muted); }
+  .trend-motor { font-size: 0.7rem; color: var(--accent); margin-top: 0.2rem; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); font-family: var(--mono); }
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-msg { font-size: 0.8rem; }
+
+  /* Apps Script code */
+  .code-block {
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: #00ff88;
+    line-height: 1.6;
+    white-space: pre;
+    overflow-x: auto;
+    margin-bottom: 1rem;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .stats-bar { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">⚡</div>
+  <div>
+    <div class="header-title">MOTOR LLF — PC DASHBOARD</div>
+    <div class="header-sub">LUBRICATION · LOAD · FIELD DATA — HISTORICAL MONITORING SYSTEM</div>
+  </div>
+  <div class="header-right">
+    <div class="live-clock" id="clock">--:--:--</div>
+    <div class="live-label" id="date-label">SYSTEM DATE</div>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-val" id="stat-total">0</div><div class="stat-label">TOTAL RECORDS</div></div>
+  <div class="stat"><div class="stat-val" id="stat-today">0</div><div class="stat-label">TODAY</div></div>
+  <div class="stat"><div class="stat-val" id="stat-motors">0</div><div class="stat-label">UNIQUE MOTORS</div></div>
+  <div class="stat"><div class="stat-val" id="stat-alerts" style="color:var(--warn)">0</div><div class="stat-label">⚠ ALERTS</div></div>
+  <div class="stat"><div class="stat-val" id="stat-max-de" style="color:var(--accent2)">--</div><div class="stat-label">MAX DE TEMP (°C)</div></div>
+  <div class="stat"><div class="stat-val" id="stat-max-nde" style="color:var(--accent2)">--</div><div class="stat-label">MAX NDE TEMP (°C)</div></div>
+</div>
+
+<div class="main">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="section-label">// CLOUD CONNECTION</div>
+    <div class="config-area">
+      <input type="url" id="sheet-url" placeholder="Google Script Web App URL..." />
+      <button class="btn" onclick="connectSheet()">⚡ CONNECT &amp; LOAD</button>
+      <button class="btn btn-green" onclick="refreshData()">🔄 REFRESH DATA</button>
+    </div>
+
+    <div class="section-label">// EXPORT DATA</div>
+    <button class="btn" onclick="exportCSV()">📥 EXPORT TO CSV</button>
+    <button class="btn" onclick="printTable()">🖨 PRINT / PDF</button>
+
+    <div class="section-label" style="margin-top:1.5rem">// APPS SCRIPT CODE</div>
+    <div style="font-family:var(--mono);font-size:0.68rem;color:var(--muted);margin-bottom:0.8rem;line-height:1.6">
+      Copy &amp; paste this code into Google Apps Script to enable the backend:
+    </div>
+    <button class="btn" onclick="copyScript()">📋 COPY APPS SCRIPT CODE</button>
+    <div style="font-family:var(--mono);font-size:0.65rem;color:var(--warn);margin-top:0.5rem;line-height:1.6">
+      Steps:<br>
+      1. Open Google Sheet<br>
+      2. Extensions → Apps Script<br>
+      3. Delete existing code<br>
+      4. Paste copied code<br>
+      5. Save (Ctrl+S)<br>
+      6. Deploy → New Deployment<br>
+      7. Type: Web App<br>
+      8. Access: Anyone<br>
+      9. Deploy → Authorize<br>
+      10. Copy Web App URL above
+    </div>
+
+    <div class="section-label" style="margin-top:1.5rem">// GOOGLE SHEET COLUMNS</div>
+    <div style="font-family:var(--mono);font-size:0.65rem;color:var(--muted);line-height:2">
+      <div>A: Timestamp</div>
+      <div>B: Date</div>
+      <div>C: Time</div>
+      <div>D: Motor ID</div>
+      <div>E: Description</div>
+      <div>F: Location</div>
+      <div>G: Technician</div>
+      <div>H: Current (A)</div>
+      <div>I: Voltage (V)</div>
+      <div>J: Load (%)</div>
+      <div>K: DE Temp (°C)</div>
+      <div>L: NDE Temp (°C)</div>
+      <div>M: Ambient Temp</div>
+      <div>N: DE Vibration</div>
+      <div>O: NDE Vibration</div>
+      <div>P: Bearing Vib</div>
+      <div>Q: Condition</div>
+      <div>R: Remarks</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="content">
+    <!-- Trend Cards -->
+    <div class="trend-section">
+      <div class="section-label">// LATEST READINGS OVERVIEW</div>
+      <div class="trend-cards" id="trend-cards">
+        <div class="trend-card"><div class="trend-label">LATEST CURRENT</div><div class="trend-val" id="kpi-curr">--</div><div class="trend-unit">AMPERES (A)</div></div>
+        <div class="trend-card"><div class="trend-label">LATEST DE TEMP</div><div class="trend-val" id="kpi-de">--</div><div class="trend-unit">°C (DRIVE END)</div></div>
+        <div class="trend-card"><div class="trend-label">LATEST NDE TEMP</div><div class="trend-val" id="kpi-nde">--</div><div class="trend-unit">°C (NON-DRIVE END)</div></div>
+        <div class="trend-card"><div class="trend-label">LAST MOTOR</div><div class="trend-val" id="kpi-motor" style="font-size:1.2rem">--</div><div class="trend-unit">LAST SUBMITTED</div></div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="section-label">// HISTORICAL DATA — FILTER &amp; SEARCH</div>
+    <div class="filter-row">
+      <input type="text" id="filter-motor" placeholder="Filter by Motor ID..." oninput="renderTable()" />
+      <input type="date" id="filter-date-from" onchange="renderTable()" />
+      <span style="color:var(--muted);font-family:var(--mono);font-size:0.8rem;self-align:center">TO</span>
+      <input type="date" id="filter-date-to" onchange="renderTable()" />
+      <select id="filter-cond" onchange="renderTable()">
+        <option value="">All Conditions</option>
+        <option>GOOD</option><option>SATISFACTORY</option><option>NEEDS ATTENTION</option>
+        <option>WARNING</option><option>CRITICAL</option><option>SHUTDOWN</option>
+      </select>
+      <button class="btn btn-danger" onclick="clearFilters()" style="white-space:nowrap">✕ CLEAR</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+      <table id="data-table">
+        <thead>
+          <tr>
+            <th onclick="sortBy('date')">DATE ↕</th>
+            <th onclick="sortBy('time')">TIME ↕</th>
+            <th onclick="sortBy('motor_id')">MOTOR ID ↕</th>
+            <th>LOCATION</th>
+            <th>TECH</th>
+            <th onclick="sortBy('current_a')">CURRENT (A) ↕</th>
+            <th onclick="sortBy('de_temp')">DE TEMP (°C) ↕</th>
+            <th onclick="sortBy('nde_temp')">NDE TEMP (°C) ↕</th>
+            <th>DE VIB</th>
+            <th>NDE VIB</th>
+            <th>CONDITION</th>
+            <th>REMARKS</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+        </tbody>
+      </table>
+    </div>
+
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">⚡</div>
+      <div class="empty-msg">NO DATA LOADED<br><br>Enter your Google Sheet URL in the sidebar and click CONNECT &amp; LOAD</div>
+    </div>
+
+    <!-- Record count -->
+    <div style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-top:1rem;text-align:right" id="record-count"></div>
+
+  </div>
+</div>
+
+<!-- Hidden script for copying -->
+<textarea id="apps-script-code" style="display:none">
+// Motor LLF Data Collector - Google Apps Script Backend
+// Deploy this as a Web App with access: Anyone
+
+function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    
+    // Add headers if first time
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        'Timestamp','Date','Time','Motor ID','Description','Location','Technician',
+        'Current (A)','Voltage (V)','Load (%)','DE Temp (°C)','NDE Temp (°C)',
+        'Ambient Temp (°C)','DE Vibration (mm/s)','NDE Vibration (mm/s)',
+        'Bearing Vibration (mm/s)','Condition','Remarks'
+      ]);
+    }
+    
+    var data = JSON.parse(e.postData.contents);
+    
+    sheet.appendRow([
+      data.timestamp || '',
+      data.date || '',
+      data.time || '',
+      data.motor_id || '',
+      data.motor_desc || '',
+      data.location || '',
+      data.technician || '',
+      data.current_a || '',
+      data.voltage_v || '',
+      data.load_pct || '',
+      data.de_temp || '',
+      data.nde_temp || '',
+      data.amb_temp || '',
+      data.de_vib || '',
+      data.nde_vib || '',
+      data.bearing_vib || '',
+      data.condition || '',
+      data.remarks || ''
+    ]);
+    
+    return ContentService.createTextOutput(JSON.stringify({status:'success'}))
+      .setMimeType(ContentService.MimeType.JSON);
+      
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({status:'error',message:err.toString()}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = sheet.getDataRange().getValues();
+    
+    if (data.length <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({status:'success',records:[]}))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    var headers = data[0];
+    var records = [];
+    
+    for (var i = 1; i < data.length; i++) {
+      var row = {};
+      for (var j = 0; j < headers.length; j++) {
+        row[headers[j]] = data[i][j];
+      }
+      records.push(row);
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({status:'success',records:records}))
+      .setMimeType(ContentService.MimeType.JSON);
+      
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({status:'error',message:err.toString()}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+</textarea>
+
+<script>
+// Clock
+function tick() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-GB');
+  document.getElementById('date-label').textContent = now.toLocaleDateString('en-GB', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+setInterval(tick, 1000); tick();
+
+let allData = [];
+let sortCol = 'timestamp';
+let sortDir = -1;
+let SHEET_URL = localStorage.getItem('llf_sheet_url') || '';
+
+if (SHEET_URL) document.getElementById('sheet-url').value = SHEET_URL;
+
+async function connectSheet() {
+  const url = document.getElementById('sheet-url').value.trim();
+  if (!url.startsWith('https://script.google.com')) {
+    alert('Please enter a valid Google Apps Script URL'); return;
+  }
+  localStorage.setItem('llf_sheet_url', url);
+  SHEET_URL = url;
+  await refreshData();
+}
+
+async function refreshData() {
+  if (!SHEET_URL) { alert('Enter Sheet URL first'); return; }
+  const btn = document.querySelectorAll('.btn')[1];
+  if (btn) btn.textContent = '⏳ LOADING...';
+  
+  try {
+    const res = await fetch(SHEET_URL + '?action=read', { method: 'GET' });
+    const json = await res.json();
+    if (json.status === 'success') {
+      allData = json.records || [];
+      renderTable();
+      updateStats();
+      updateKPIs();
+    } else {
+      alert('Error: ' + (json.message || 'Unknown error'));
+    }
+  } catch(e) {
+    alert('Failed to load data. Check URL and ensure Apps Script is deployed correctly.\n\nError: ' + e.message);
+  }
+  if (btn) btn.textContent = '🔄 REFRESH DATA';
+}
+
+function updateStats() {
+  const today = new Date().toLocaleDateString('en-GB');
+  const todayRecs = allData.filter(r => r['Date'] === today);
+  const motors = new Set(allData.map(r => r['Motor ID'])).size;
+  const alerts = allData.filter(r => ['WARNING','CRITICAL','SHUTDOWN'].includes(r['Condition'])).length;
+  const deTemps = allData.map(r => parseFloat(r['DE Temp (°C)'])).filter(v => !isNaN(v));
+  const ndeTemps = allData.map(r => parseFloat(r['NDE Temp (°C)'])).filter(v => !isNaN(v));
+
+  document.getElementById('stat-total').textContent = allData.length;
+  document.getElementById('stat-today').textContent = todayRecs.length;
+  document.getElementById('stat-motors').textContent = motors;
+  document.getElementById('stat-alerts').textContent = alerts;
+  document.getElementById('stat-max-de').textContent = deTemps.length ? Math.max(...deTemps).toFixed(1) : '--';
+  document.getElementById('stat-max-nde').textContent = ndeTemps.length ? Math.max(...ndeTemps).toFixed(1) : '--';
+}
+
+function updateKPIs() {
+  if (!allData.length) return;
+  const last = allData[allData.length - 1];
+  document.getElementById('kpi-curr').textContent = last['Current (A)'] || '--';
+  document.getElementById('kpi-de').textContent = last['DE Temp (°C)'] || '--';
+  document.getElementById('kpi-nde').textContent = last['NDE Temp (°C)'] || '--';
+  document.getElementById('kpi-motor').textContent = last['Motor ID'] || '--';
+
+  // Color code temps
+  const de = parseFloat(last['DE Temp (°C)']);
+  const nde = parseFloat(last['NDE Temp (°C)']);
+  if (!isNaN(de)) document.getElementById('kpi-de').style.color = de > 90 ? 'var(--red)' : de > 70 ? 'var(--warn)' : 'var(--green)';
+  if (!isNaN(nde)) document.getElementById('kpi-nde').style.color = nde > 90 ? 'var(--red)' : nde > 70 ? 'var(--warn)' : 'var(--green)';
+}
+
+function renderTable() {
+  const motorFilter = document.getElementById('filter-motor').value.toLowerCase();
+  const fromFilter = document.getElementById('filter-date-from').value;
+  const toFilter = document.getElementById('filter-date-to').value;
+  const condFilter = document.getElementById('filter-cond').value;
+
+  let filtered = allData.filter(r => {
+    if (motorFilter && !String(r['Motor ID']).toLowerCase().includes(motorFilter)) return false;
+    if (condFilter && r['Condition'] !== condFilter) return false;
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a, b) => {
+    let av = a['Timestamp'] || '', bv = b['Timestamp'] || '';
+    return av < bv ? sortDir : av > bv ? -sortDir : 0;
+  });
+
+  const tbody = document.getElementById('table-body');
+  const empty = document.getElementById('empty-state');
+
+  if (!filtered.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.getElementById('record-count').textContent = '';
+    return;
+  }
+  empty.style.display = 'none';
+  document.getElementById('record-count').textContent = `Showing ${filtered.length} of ${allData.length} records`;
+
+  tbody.innerHTML = filtered.map(r => {
+    const de = parseFloat(r['DE Temp (°C)']);
+    const nde = parseFloat(r['NDE Temp (°C)']);
+    const deClass = isNaN(de) ? '' : de > 90 ? 'temp-hot' : de > 70 ? 'temp-warn' : 'temp-ok';
+    const ndeClass = isNaN(nde) ? '' : nde > 90 ? 'temp-hot' : nde > 70 ? 'temp-warn' : 'temp-ok';
+    const cond = r['Condition'] || '';
+    const badgeClass = ['GOOD','SATISFACTORY'].includes(cond) ? 'badge-good' : 
+                       ['WARNING','NEEDS ATTENTION'].includes(cond) ? 'badge-warn' :
+                       ['CRITICAL','SHUTDOWN'].includes(cond) ? 'badge-critical' : 'badge-neutral';
+    return `<tr>
+      <td>${r['Date'] || '--'}</td>
+      <td>${r['Time'] || '--'}</td>
+      <td style="color:var(--accent);font-weight:600">${r['Motor ID'] || '--'}</td>
+      <td>${r['Location'] || '--'}</td>
+      <td>${r['Technician'] || '--'}</td>
+      <td style="color:#fff">${r['Current (A)'] || '--'}</td>
+      <td class="${deClass}">${r['DE Temp (°C)'] || '--'}</td>
+      <td class="${ndeClass}">${r['NDE Temp (°C)'] || '--'}</td>
+      <td>${r['DE Vibration (mm/s)'] || '--'}</td>
+      <td>${r['NDE Vibration (mm/s)'] || '--'}</td>
+      <td><span class="badge ${badgeClass}">${cond || '--'}</span></td>
+      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis" title="${r['Remarks'] || ''}">${r['Remarks'] || '--'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function sortBy(col) {
+  sortCol = col; sortDir *= -1; renderTable();
+}
+
+function clearFilters() {
+  document.getElementById('filter-motor').value = '';
+  document.getElementById('filter-date-from').value = '';
+  document.getElementById('filter-date-to').value = '';
+  document.getElementById('filter-cond').value = '';
+  renderTable();
+}
+
+function exportCSV() {
+  if (!allData.length) { alert('No data to export'); return; }
+  const headers = ['Date','Time','Motor ID','Description','Location','Technician','Current (A)','Voltage (V)','Load (%)','DE Temp (°C)','NDE Temp (°C)','Ambient Temp (°C)','DE Vibration (mm/s)','NDE Vibration (mm/s)','Bearing Vibration (mm/s)','Condition','Remarks'];
+  const csv = [headers.join(','), ...allData.map(r => headers.map(h => '"' + (r[h] || '') + '"').join(','))].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'motor_llf_data_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+function printTable() { window.print(); }
+
+function copyScript() {
+  const code = document.getElementById('apps-script-code').value.trim();
+  navigator.clipboard.writeText(code).then(() => {
+    alert('✅ Apps Script code copied!\n\nNow paste it in Google Apps Script and deploy as Web App.');
+  });
+}
+</script>
+</body>
+</html>
