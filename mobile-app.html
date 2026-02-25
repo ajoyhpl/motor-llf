@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Motor LLF — Field App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a23;
+      --card: #1e2330;
+      --border: #2a3045;
+      --accent: #00c8ff;
+      --accent2: #ff6b35;
+      --warn: #ffcc00;
+      --danger: #ff3b3b;
+      --ok: #00e676;
+      --text: #e8eaf0;
+      --muted: #7a8299;
+      --font-head: 'Rajdhani', sans-serif;
+      --font-body: 'Source Sans 3', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    /* ── HEADER ─────────────────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #0a1628 0%, #112244 100%);
+      border-bottom: 2px solid var(--accent);
+      padding: 16px 20px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,200,255,0.15);
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .logo-text { font-family: var(--font-head); font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--accent); }
+    .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── AUTH SCREEN ─────────────────────────────────────── */
+    .screen { display: none; padding: 20px; }
+    .screen.active { display: block; }
+
+    .auth-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      margin-top: 20px;
+    }
+    .auth-title { font-family: var(--font-head); font-size: 26px; font-weight: 700; color: var(--accent); margin-bottom: 6px; letter-spacing: 1px; }
+    .auth-sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+
+    /* ── FORM ELEMENTS ───────────────────────────────────── */
+    .field-group { margin-bottom: 16px; }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    .field-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,200,255,0.1); }
+    .field-input::placeholder { color: var(--muted); }
+    select.field-input { cursor: pointer; }
+    option { background: var(--surface); }
+
+    /* ── BUTTON ──────────────────────────────────────────── */
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--font-head);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00c8ff, #0088cc);
+      color: #000;
+    }
+    .btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+    .btn-danger { background: linear-gradient(135deg, #ff3b3b, #cc2200); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, #00e676, #00aa55); color: #000; }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px;
+    }
+    .btn + .btn { margin-top: 10px; }
+
+    /* ── SECTION HEADER ──────────────────────────────────── */
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 0 10px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-icon { font-size: 20px; }
+    .section-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; letter-spacing: 1px; color: var(--accent); }
+
+    /* ── GRID 2-COL ──────────────────────────────────────── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ── CHIP SELECTOR ───────────────────────────────────── */
+    .chip-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .chip {
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip.selected-ok { border-color: var(--ok); color: var(--ok); background: rgba(0,230,118,0.08); }
+    .chip.selected-warn { border-color: var(--warn); color: var(--warn); background: rgba(255,204,0,0.08); }
+    .chip.selected-danger { border-color: var(--danger); color: var(--danger); background: rgba(255,59,59,0.08); }
+
+    /* ── TOAST ───────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 90px; left: 20px; right: 20px;
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+      z-index: 999;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--ok); color: #000; }
+    .toast.error { background: var(--danger); color: #fff; }
+    .toast.info { background: var(--accent); color: #000; }
+
+    /* ── BOTTOM NAV ──────────────────────────────────────── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 100;
+    }
+    .nav-item {
+      flex: 1; padding: 10px 4px 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer;
+      transition: color 0.2s;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      border: none; background: none;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-item .nav-icon { font-size: 22px; }
+
+    /* ── HISTORY LIST ────────────────────────────────────── */
+    .record-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .record-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--accent);
+    }
+    .record-card.warn::before { background: var(--warn); }
+    .record-card.danger::before { background: var(--danger); }
+    .record-meta { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .record-motor { font-family: var(--font-head); font-size: 18px; font-weight: 700; color: var(--text); }
+    .record-time { font-size: 11px; color: var(--muted); text-align: right; }
+    .record-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 3px 10px;
+      border-radius: 20px; background: rgba(0,200,255,0.1);
+      color: var(--accent); border: 1px solid rgba(0,200,255,0.2);
+    }
+    .tag.hot { background: rgba(255,107,53,0.1); color: var(--accent2); border-color: rgba(255,107,53,0.2); }
+    .tag.vib { background: rgba(255,204,0,0.1); color: var(--warn); border-color: rgba(255,204,0,0.2); }
+
+    /* ── USER INFO BAR ───────────────────────────────────── */
+    .user-bar {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    .user-name { font-weight: 600; font-size: 14px; }
+    .user-role { font-size: 11px; color: var(--muted); }
+
+    /* ── LOADING ─────────────────────────────────────────── */
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 40px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      text-align: center; padding: 40px 20px; color: var(--muted);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-text { font-size: 14px; }
+
+    /* ── FORM SUBMIT FIXED ───────────────────────────────── */
+    .form-submit-bar {
+      position: fixed;
+      bottom: 62px; left: 0; right: 0;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+
+    .required { color: var(--danger); }
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+    /* offline banner */
+    .offline-banner {
+      background: var(--warn);
+      color: #000;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px;
+      letter-spacing: 1px;
+      display: none;
+    }
+    .offline-banner.show { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- OFFLINE BANNER -->
+<div class="offline-banner" id="offlineBanner">⚠ YOU ARE OFFLINE — DATA WILL SYNC WHEN CONNECTED</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">⚙</div>
+      <div>
+        <div class="logo-text">MOTOR LLF</div>
+        <div class="logo-sub">Field Inspection App</div>
+      </div>
+    </div>
+    <div id="headerStatus" class="status-dot"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SCREEN: LOGIN -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="screen active" id="screen-login">
+  <div class="auth-card">
+    <div class="auth-title">SIGN IN</div>
+    <div class="auth-sub">Enter your technician credentials</div>
+
+    <div class="field-group">
+      <label class="field-label">Email Address</label>
+      <input class="field-input" type="email" id="loginEmail" placeholder="your@email.com" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">Password</label>
+      <input class="field-input" type="password" id="loginPassword" placeholder="••••••••" />
+    </div>
+    <button class="btn btn-primary" onclick="handleLogin()">SIGN IN</button>
+    <button class="btn btn-outline" style="margin-top:12px" onclick="showScreen('screen-register')">Create New Account</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SCREEN: REGISTER -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-register">
+  <div class="auth-card">
+    <div class="auth-title">CREATE ACCOUNT</div>
+    <div class="auth-sub">Register as a technician</div>
+
+    <div class="field-group">
+      <label class="field-label">Full Name</label>
+      <input class="field-input" type="text" id="regName" placeholder="John Smith" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">Plant / Department</label>
+      <input class="field-input" type="text" id="regPlant" placeholder="Plant A — Utility" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">Email Address</label>
+      <input class="field-input" type="email" id="regEmail" placeholder="your@email.com" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">Password</label>
+      <input class="field-input" type="password" id="regPassword" placeholder="Min 6 characters" />
+    </div>
+    <button class="btn btn-primary" onclick="handleRegister()">CREATE ACCOUNT</button>
+    <button class="btn btn-outline" style="margin-top:12px" onclick="showScreen('screen-login')">← Back to Login</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SCREEN: HOME (MAIN APP) -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-home">
+  <div style="padding:20px;">
+
+    <!-- User bar -->
+    <div class="user-bar">
+      <div>
+        <div class="user-name" id="displayName">—</div>
+        <div class="user-role" id="displayPlant">—</div>
+      </div>
+      <button class="btn btn-outline" style="width:auto;padding:8px 16px;font-size:12px" onclick="handleLogout()">LOGOUT</button>
+    </div>
+
+    <!-- Quick actions -->
+    <button class="btn btn-primary" onclick="showScreen('screen-form'); resetForm();">
+      ＋ NEW INSPECTION
+    </button>
+    <button class="btn btn-outline" style="margin-top:10px" onclick="showScreen('screen-history'); loadHistory();">
+      📋 VIEW MY RECORDS
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SCREEN: INSPECTION FORM -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-form">
+  <div style="padding:20px;padding-bottom:100px;">
+
+    <!-- Back -->
+    <button class="btn btn-outline" style="width:auto;padding:8px 16px;font-size:13px;margin-bottom:16px"
+            onclick="showScreen('screen-home')">← Back</button>
+
+    <!-- ── MOTOR IDENTIFICATION ─────────────────────────── -->
+    <div class="section-head">
+      <span class="section-icon">🏷</span>
+      <span class="section-title">MOTOR IDENTIFICATION</span>
+    </div>
+
+    <div class="field-group" style="margin-top:14px">
+      <label class="field-label">Motor Tag / ID <span class="required">*</span></label>
+      <input class="field-input" type="text" id="motorId" placeholder="e.g. M-001, P-101-A" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">Motor Description</label>
+      <input class="field-input" type="text" id="motorDesc" placeholder="e.g. Cooling Tower Fan Motor" />
+    </div>
+    <div class="grid-2">
+      <div class="field-group">
+        <label class="field-label">Location / Area</label>
+        <input class="field-input" type="text" id="motorLocation" placeholder="e.g. Bay-3" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">kW Rating</label>
+        <input class="field-input" type="number" id="motorKw" placeholder="e.g. 37" />
+      </div>
+    </div>
+
+    <!-- ── TEMPERATURE ──────────────────────────────────── -->
+    <div class="section-head">
+      <span class="section-icon">🌡️</span>
+      <span class="section-title">TEMPERATURE (°C)</span>
+    </div>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div class="field-group">
+        <label class="field-label">Ambient Temp <span class="required">*</span></label>
+        <input class="field-input" type="number" step="0.1" id="ambientTemp" placeholder="°C" oninput="calcRise()" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">DE Bearing <span class="required">*</span></label>
+        <input class="field-input" type="number" step="0.1" id="deTemp" placeholder="°C" oninput="calcRise()" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">NDE Bearing <span class="required">*</span></label>
+        <input class="field-input" type="number" step="0.1" id="ndeTemp" placeholder="°C" oninput="calcRise()" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Winding / Body</label>
+        <input class="field-input" type="number" step="0.1" id="windingTemp" placeholder="°C" />
+      </div>
+    </div>
+
+    <!-- Live temp rise indicator -->
+    <div id="tempRiseBox" style="display:none; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:11px; color:var(--muted); font-weight:600; letter-spacing:1px; margin-bottom:6px;">TEMPERATURE RISE (ΔT)</div>
+      <div style="display:flex; gap:20px;">
+        <div><span style="font-size:11px;color:var(--muted)">DE Rise</span><br><span id="deRise" style="font-family:var(--font-head);font-size:20px;">—</span></div>
+        <div><span style="font-size:11px;color:var(--muted)">NDE Rise</span><br><span id="ndeRise" style="font-family:var(--font-head);font-size:20px;">—</span></div>
+      </div>
+    </div>
+
+    <!-- ── VIBRATION ─────────────────────────────────────── -->
+    <div class="section-head">
+      <span class="section-icon">📳</span>
+      <span class="section-title">VIBRATION (mm/s)</span>
+    </div>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div class="field-group">
+        <label class="field-label">DE Horizontal <span class="required">*</span></label>
+        <input class="field-input" type="number" step="0.1" id="deVibH" placeholder="mm/s" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">DE Vertical</label>
+        <input class="field-input" type="number" step="0.1" id="deVibV" placeholder="mm/s" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">NDE Horizontal <span class="required">*</span></label>
+        <input class="field-input" type="number" step="0.1" id="ndeVibH" placeholder="mm/s" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">NDE Vertical</label>
+        <input class="field-input" type="number" step="0.1" id="ndeVibV" placeholder="mm/s" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Axial</label>
+        <input class="field-input" type="number" step="0.1" id="axialVib" placeholder="mm/s" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Noise (dB)</label>
+        <input class="field-input" type="number" step="0.1" id="noiseDb" placeholder="dB" />
+      </div>
+    </div>
+
+    <!-- ── LUBRICATION ───────────────────────────────────── -->
+    <div class="section-head">
+      <span class="section-icon">🧴</span>
+      <span class="section-title">LUBRICATION</span>
+    </div>
+
+    <div style="margin-top:14px">
+      <div class="field-group">
+        <label class="field-label">Lubrication Done?</label>
+        <div class="chip-group">
+          <div class="chip" id="lubYes" onclick="selectLub('Yes')">YES</div>
+          <div class="chip" id="lubNo" onclick="selectLub('No')">NO</div>
+        </div>
+      </div>
+
+      <div id="lubDetails" style="display:none">
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label">Grease Type</label>
+            <select class="field-input" id="greaseType">
+              <option value="">-- Select --</option>
+              <option>Mobilux EP2</option>
+              <option>Shell Alvania R3</option>
+              <option>Castrol Spheerol L-EP2</option>
+              <option>Fuchs Renolit MP3</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Quantity Added (g)</label>
+            <input class="field-input" type="number" id="greaseQty" placeholder="grams" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Grease Condition (Before)</label>
+          <div class="chip-group">
+            <div class="chip" id="gc-Good" onclick="selectGC('Good')">Good</div>
+            <div class="chip" id="gc-Degraded" onclick="selectGC('Degraded')">Degraded</div>
+            <div class="chip" id="gc-Contaminated" onclick="selectGC('Contaminated')">Contaminated</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ELECTRICAL (OPTIONAL) ─────────────────────────── -->
+    <div class="section-head">
+      <span class="section-icon">⚡</span>
+      <span class="section-title">ELECTRICAL (OPTIONAL)</span>
+    </div>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div class="field-group">
+        <label class="field-label">Voltage L1 (V)</label>
+        <input class="field-input" type="number" id="voltL1" placeholder="V" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Voltage L2 (V)</label>
+        <input class="field-input" type="number" id="voltL2" placeholder="V" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Current L1 (A)</label>
+        <input class="field-input" type="number" step="0.1" id="currL1" placeholder="A" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Current L2 (A)</label>
+        <input class="field-input" type="number" step="0.1" id="currL2" placeholder="A" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Current L3 (A)</label>
+        <input class="field-input" type="number" step="0.1" id="currL3" placeholder="A" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">IR Value (MΩ)</label>
+        <input class="field-input" type="number" step="0.1" id="irValue" placeholder="MΩ" />
+      </div>
+    </div>
+
+    <!-- ── OVERALL CONDITION ─────────────────────────────── -->
+    <div class="section-head">
+      <span class="section-icon">📊</span>
+      <span class="section-title">OVERALL CONDITION</span>
+    </div>
+
+    <div style="margin-top:14px">
+      <div class="field-group">
+        <label class="field-label">Motor Condition <span class="required">*</span></label>
+        <div class="chip-group">
+          <div class="chip" id="cond-Normal" onclick="selectCond('Normal')">✓ Normal</div>
+          <div class="chip" id="cond-Monitor" onclick="selectCond('Monitor')">⚠ Monitor</div>
+          <div class="chip" id="cond-Action" onclick="selectCond('Action')">⛔ Action Req.</div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Remarks / Observations</label>
+        <textarea class="field-input" id="remarks" rows="3" placeholder="Any abnormal sounds, visual defects, or other observations..."></textarea>
+      </div>
+    </div>
+
+    <!-- SUBMIT -->
+    <div style="margin-top:20px">
+      <button class="btn btn-success" onclick="submitInspection()">
+        ✔ SUBMIT INSPECTION
+      </button>
+    </div>
+
+  </div><!-- /padding wrapper -->
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SCREEN: HISTORY -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-history">
+  <div style="padding:20px;">
+    <button class="btn btn-outline" style="width:auto;padding:8px 16px;font-size:13px;margin-bottom:16px"
+            onclick="showScreen('screen-home')">← Back</button>
+    <div style="font-family:var(--font-head);font-size:22px;font-weight:700;margin-bottom:4px;">My Inspections</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:20px;">Your recently submitted records</div>
+    <div id="historyList"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav" id="bottomNav" style="display:none;">
+  <button class="nav-item active" onclick="navTo('home')">
+    <span class="nav-icon">🏠</span>Home
+  </button>
+  <button class="nav-item" onclick="navTo('form')">
+    <span class="nav-icon">＋</span>New
+  </button>
+  <button class="nav-item" onclick="navTo('history')">
+    <span class="nav-icon">📋</span>History
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- FIREBASE SDK -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<script type="module">
+  // ── PASTE YOUR FIREBASE CONFIG HERE ────────────────────────
+  // Replace with values from your Firebase Console
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID""
+  };
+  // ───────────────────────────────────────────────────────────
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, setDoc, getDoc }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // ── STATE ────────────────────────────────────────────────────
+  let currentUser = null;
+  let currentUserData = null;
+  let lubDone = null;
+  let greaseCondition = null;
+  let motorCondition = null;
+
+  window.lubDone = null;
+  window.greaseCondition = null;
+  window.motorCondition = null;
+
+  // ── ONLINE / OFFLINE ──────────────────────────────────────────
+  const updateOnlineStatus = () => {
+    document.getElementById('offlineBanner').classList.toggle('show', !navigator.onLine);
+    document.getElementById('headerStatus').style.background = navigator.onLine ? 'var(--ok)' : 'var(--danger)';
+  };
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
+
+  // ── AUTH STATE LISTENER ───────────────────────────────────────
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      currentUser = user;
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      currentUserData = snap.exists() ? snap.data() : { name: user.email, plant: '' };
+      document.getElementById('displayName').textContent = currentUserData.name || user.email;
+      document.getElementById('displayPlant').textContent = currentUserData.plant || 'Technician';
+      showScreen('screen-home');
+      document.getElementById('bottomNav').style.display = 'flex';
+    } else {
+      currentUser = null;
+      currentUserData = null;
+      showScreen('screen-login');
+      document.getElementById('bottomNav').style.display = 'none';
+    }
+  });
+
+  // ── LOGIN ──────────────────────────────────────────────────────
+  window.handleLogin = async () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPassword').value;
+    if (!email || !pass) return showToast('Please fill all fields', 'error');
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      showToast('Welcome back!', 'success');
+    } catch (e) {
+      showToast('Login failed: ' + e.message, 'error');
+    }
+  };
+
+  // ── REGISTER ───────────────────────────────────────────────────
+  window.handleRegister = async () => {
+    const name = document.getElementById('regName').value.trim();
+    const plant = document.getElementById('regPlant').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const pass = document.getElementById('regPassword').value;
+    if (!name || !email || !pass) return showToast('Please fill all fields', 'error');
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await setDoc(doc(db, 'users', cred.user.uid), { name, plant, email, role: 'technician', createdAt: serverTimestamp() });
+      showToast('Account created!', 'success');
+    } catch (e) {
+      showToast('Error: ' + e.message, 'error');
+    }
+  };
+
+  // ── LOGOUT ─────────────────────────────────────────────────────
+  window.handleLogout = async () => {
+    await signOut(auth);
+    showToast('Logged out', 'info');
+  };
+
+  // ── SUBMIT INSPECTION ──────────────────────────────────────────
+  window.submitInspection = async () => {
+    const motorId = document.getElementById('motorId').value.trim();
+    const ambientTemp = parseFloat(document.getElementById('ambientTemp').value);
+    const deTemp = parseFloat(document.getElementById('deTemp').value);
+    const ndeTemp = parseFloat(document.getElementById('ndeTemp').value);
+    const deVibH = parseFloat(document.getElementById('deVibH').value);
+    const ndeVibH = parseFloat(document.getElementById('ndeVibH').value);
+    const cond = window.motorCondition;
+
+    if (!motorId) return showToast('Motor ID is required', 'error');
+    if (isNaN(ambientTemp) || isNaN(deTemp) || isNaN(ndeTemp)) return showToast('Fill all temperature fields', 'error');
+    if (isNaN(deVibH) || isNaN(ndeVibH)) return showToast('Fill DE & NDE vibration fields', 'error');
+    if (!cond) return showToast('Select Motor Condition', 'error');
+
+    const data = {
+      motorId,
+      motorDesc: document.getElementById('motorDesc').value,
+      motorLocation: document.getElementById('motorLocation').value,
+      motorKw: parseFloat(document.getElementById('motorKw').value) || null,
+      ambientTemp, deTemp, ndeTemp,
+      deRise: +(deTemp - ambientTemp).toFixed(1),
+      ndeRise: +(ndeTemp - ambientTemp).toFixed(1),
+      windingTemp: parseFloat(document.getElementById('windingTemp').value) || null,
+      deVibH, deVibV: parseFloat(document.getElementById('deVibV').value) || null,
+      ndeVibH, ndeVibV: parseFloat(document.getElementById('ndeVibV').value) || null,
+      axialVib: parseFloat(document.getElementById('axialVib').value) || null,
+      noiseDb: parseFloat(document.getElementById('noiseDb').value) || null,
+      lubricationDone: window.lubDone,
+      greaseType: document.getElementById('greaseType').value || null,
+      greaseQty: parseFloat(document.getElementById('greaseQty').value) || null,
+      greaseCondition: window.greaseCondition,
+      voltL1: parseFloat(document.getElementById('voltL1').value) || null,
+      voltL2: parseFloat(document.getElementById('voltL2').value) || null,
+      currL1: parseFloat(document.getElementById('currL1').value) || null,
+      currL2: parseFloat(document.getElementById('currL2').value) || null,
+      currL3: parseFloat(document.getElementById('currL3').value) || null,
+      irValue: parseFloat(document.getElementById('irValue').value) || null,
+      condition: cond,
+      remarks: document.getElementById('remarks').value,
+      technicianId: currentUser.uid,
+      technicianName: currentUserData.name,
+      plant: currentUserData.plant,
+      timestamp: serverTimestamp(),
+    };
+
+    try {
+      await addDoc(collection(db, 'inspections'), data);
+      showToast('✓ Inspection saved to cloud!', 'success');
+      setTimeout(() => { showScreen('screen-home'); resetForm(); }, 1800);
+    } catch (e) {
+      showToast('Save failed: ' + e.message, 'error');
+    }
+  };
+
+  // ── LOAD HISTORY ───────────────────────────────────────────────
+  window.loadHistory = async () => {
+    const container = document.getElementById('historyList');
+    container.innerHTML = '<div class="spinner"></div>';
+    try {
+      const q = query(
+        collection(db, 'inspections'),
+        where('technicianId', '==', currentUser.uid),
+        orderBy('timestamp', 'desc')
+      );
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No inspections yet. Submit your first one!</div></div>`;
+        return;
+      }
+      container.innerHTML = '';
+      snap.forEach(d => {
+        const r = d.data();
+        const ts = r.timestamp?.toDate ? r.timestamp.toDate().toLocaleString() : 'Just now';
+        const cls = r.condition === 'Action' ? 'danger' : r.condition === 'Monitor' ? 'warn' : '';
+        container.innerHTML += `
+          <div class="record-card ${cls}">
+            <div class="record-meta">
+              <div>
+                <div class="record-motor">${r.motorId}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px">${r.motorDesc || r.motorLocation || '—'}</div>
+              </div>
+              <div class="record-time">${ts}</div>
+            </div>
+            <div class="record-tags">
+              <span class="tag hot">DE: ${r.deTemp}°C</span>
+              <span class="tag hot">NDE: ${r.ndeTemp}°C</span>
+              <span class="tag vib">DE Vib: ${r.deVibH} mm/s</span>
+              <span class="tag">${r.condition}</span>
+              ${r.lubricationDone === 'Yes' ? '<span class="tag">🧴 Lubed</span>' : ''}
+            </div>
+          </div>`;
+      });
+    } catch (e) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">${e.message}</div></div>`;
+    }
+  };
+
+  // ── HELPERS ────────────────────────────────────────────────────
+  window.showScreen = (id) => {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  };
+
+  window.navTo = (page) => {
+    document.querySelectorAll('.nav-item').forEach((n,i) => n.classList.remove('active'));
+    if (page === 'home') { showScreen('screen-home'); document.querySelectorAll('.nav-item')[0].classList.add('active'); }
+    if (page === 'form') { showScreen('screen-form'); resetForm(); document.querySelectorAll('.nav-item')[1].classList.add('active'); }
+    if (page === 'history') { showScreen('screen-history'); loadHistory(); document.querySelectorAll('.nav-item')[2].classList.add('active'); }
+  };
+
+  window.calcRise = () => {
+    const amb = parseFloat(document.getElementById('ambientTemp').value);
+    const de = parseFloat(document.getElementById('deTemp').value);
+    const nde = parseFloat(document.getElementById('ndeTemp').value);
+    if (!isNaN(amb) && (!isNaN(de) || !isNaN(nde))) {
+      document.getElementById('tempRiseBox').style.display = 'block';
+      if (!isNaN(de)) {
+        const rise = (de - amb).toFixed(1);
+        const el = document.getElementById('deRise');
+        el.textContent = rise + '°C';
+        el.style.color = rise > 40 ? 'var(--danger)' : rise > 25 ? 'var(--warn)' : 'var(--ok)';
+      }
+      if (!isNaN(nde)) {
+        const rise = (nde - amb).toFixed(1);
+        const el = document.getElementById('ndeRise');
+        el.textContent = rise + '°C';
+        el.style.color = rise > 40 ? 'var(--danger)' : rise > 25 ? 'var(--warn)' : 'var(--ok)';
+      }
+    }
+  };
+
+  window.selectLub = (val) => {
+    window.lubDone = val;
+    document.getElementById('lubYes').className = 'chip' + (val === 'Yes' ? ' selected-ok' : '');
+    document.getElementById('lubNo').className = 'chip' + (val === 'No' ? ' selected-warn' : '');
+    document.getElementById('lubDetails').style.display = val === 'Yes' ? 'block' : 'none';
+  };
+
+  window.selectGC = (val) => {
+    window.greaseCondition = val;
+    ['Good','Degraded','Contaminated'].forEach(v => {
+      const cls = v === val ? (v === 'Good' ? 'selected-ok' : v === 'Degraded' ? 'selected-warn' : 'selected-danger') : '';
+      document.getElementById('gc-' + v).className = 'chip ' + cls;
+    });
+  };
+
+  window.selectCond = (val) => {
+    window.motorCondition = val;
+    const map = { Normal: 'selected-ok', Monitor: 'selected-warn', Action: 'selected-danger' };
+    ['Normal','Monitor','Action'].forEach(v => {
+      document.getElementById('cond-' + v).className = 'chip ' + (v === val ? map[v] : '');
+    });
+  };
+
+  window.resetForm = () => {
+    document.querySelectorAll('#screen-form input, #screen-form textarea, #screen-form select')
+      .forEach(el => el.value = '');
+    window.lubDone = null; window.greaseCondition = null; window.motorCondition = null;
+    document.querySelectorAll('.chip').forEach(c => c.className = 'chip');
+    document.getElementById('lubDetails').style.display = 'none';
+    document.getElementById('tempRiseBox').style.display = 'none';
+  };
+
+  window.showToast = (msg, type = 'info') => {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.classList.remove('show'), 3000);
+  };
+</script>
+</body>
+</html>
